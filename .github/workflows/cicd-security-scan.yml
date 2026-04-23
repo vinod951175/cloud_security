@@ -1,0 +1,38 @@
+name: CI/CD Security Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build app container image
+        run: |
+          cd app
+          docker build -t security-dashboard:latest .
+
+      - name: Run vulnerability scan
+        uses: aquasecurity/trivy-action@v0.10.0
+        with:
+          image-ref: security-dashboard:latest
+          format: 'table'
+          exit-code: '1'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Lint Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/requirements.txt
+          python -m py_compile app/dashboard.py
